@@ -1,0 +1,397 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  SUPER_ADMIN
+  ORG_ADMIN
+  HOTEL_ADMIN
+  SERVER
+  KITCHEN
+}
+
+enum PaymentMode {
+  PREPAID
+  POSTPAID
+}
+
+enum OrderSource {
+  TABLE
+  UNIVERSAL
+  SERVER
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PLACED
+  ACCEPTED
+  PREPARING
+  READY
+  SERVED
+  COLLECTED
+  REJECTED
+  CANCELLED
+}
+
+enum SessionStatus {
+  OPEN
+  CLOSED
+}
+
+enum PaymentStatus {
+  CREATED
+  PAID
+  FAILED
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+model Organization {
+  id String @id @default(uuid()) @db.Uuid
+  name String
+  createdAt DateTime @default(now())
+  hotel_organizationId Hotel[] @relation("Hotel_organizationId")
+  subscription_organizationId Subscription[] @relation("Subscription_organizationId")
+  user_organizationId User[] @relation("User_organizationId")
+}
+
+model Hotel {
+  id String @id @default(uuid()) @db.Uuid
+  organizationId String @db.Uuid
+  organization Organization @relation("Hotel_organizationId", fields: [organizationId], references: [id])
+  name String
+  status String @default("ACTIVE")
+  paymentMode PaymentMode @default(POSTPAID)
+  readyNotify String @default("SERVER")
+  universalReadyMessage Boolean @default(false)
+  billCloseMode String @default("BOTH")
+  joinTokenEnabled Boolean @default(true)
+  timezone String @default("Asia/Kolkata")
+  createdAt DateTime @default(now())
+  gatewayAccount_hotelId GatewayAccount[] @relation("GatewayAccount_hotelId")
+  posIntegration_hotelId PosIntegration[] @relation("PosIntegration_hotelId")
+  user_hotelId User[] @relation("User_hotelId")
+  supportTicket_hotelId SupportTicket[] @relation("SupportTicket_hotelId")
+  device_hotelId Device[] @relation("Device_hotelId")
+  diningTable_hotelId DiningTable[] @relation("DiningTable_hotelId")
+  tableSession_hotelId TableSession[] @relation("TableSession_hotelId")
+  menuCategory_hotelId MenuCategory[] @relation("MenuCategory_hotelId")
+  menuItem_hotelId MenuItem[] @relation("MenuItem_hotelId")
+  orderCounter_hotelId OrderCounter[] @relation("OrderCounter_hotelId")
+  order_hotelId Order[] @relation("Order_hotelId")
+  bill_hotelId Bill[] @relation("Bill_hotelId")
+  outbox_hotelId Outbox[] @relation("Outbox_hotelId")
+  auditLog_hotelId AuditLog[] @relation("AuditLog_hotelId")
+}
+
+model GatewayAccount {
+  id String @id @default(uuid()) @db.Uuid
+  hotelId String @db.Uuid
+  hotel Hotel @relation("GatewayAccount_hotelId", fields: [hotelId], references: [id])
+  provider String
+  encryptedKeys String
+  status String
+  createdAt DateTime @default(now())
+  payment_gatewayAccountId Payment[] @relation("Payment_gatewayAccountId")
+}
+
+model PosIntegration {
+  id String @id @default(uuid()) @db.Uuid
+  hotelId String @db.Uuid
+  hotel Hotel @relation("PosIntegration_hotelId", fields: [hotelId], references: [id])
+  provider String
+  encryptedKeys String
+  status String
+  createdAt DateTime @default(now())
+}
+
+model Plan {
+  id String @id @default(uuid()) @db.Uuid
+  name String @unique
+  pricePaise Int
+  features Json
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+  subscription_planId Subscription[] @relation("Subscription_planId")
+}
+
+model Subscription {
+  id String @id @default(uuid()) @db.Uuid
+  organizationId String @db.Uuid
+  organization Organization @relation("Subscription_organizationId", fields: [organizationId], references: [id])
+  planId String @db.Uuid
+  plan Plan @relation("Subscription_planId", fields: [planId], references: [id])
+  pricePaise Int
+  status String
+  trialEndsAt DateTime?
+  renewsAt DateTime?
+  createdAt DateTime @default(now())
+  subscriptionInvoice_subscriptionId SubscriptionInvoice[] @relation("SubscriptionInvoice_subscriptionId")
+}
+
+model SubscriptionInvoice {
+  id String @id @default(uuid()) @db.Uuid
+  subscriptionId String @db.Uuid
+  subscription Subscription @relation("SubscriptionInvoice_subscriptionId", fields: [subscriptionId], references: [id])
+  amountPaise Int
+  status String
+  gatewayPaymentId String? @unique
+  createdAt DateTime @default(now())
+}
+
+model User {
+  id String @id @default(uuid()) @db.Uuid
+  organizationId String? @db.Uuid
+  organization Organization? @relation("User_organizationId", fields: [organizationId], references: [id])
+  hotelId String? @db.Uuid
+  hotel Hotel? @relation("User_hotelId", fields: [hotelId], references: [id])
+  role Role
+  mobile String?
+  email String? @unique
+  secretHash String
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+  supportTicket_createdById SupportTicket[] @relation("SupportTicket_createdById")
+  supportTicket_assignedToId SupportTicket[] @relation("SupportTicket_assignedToId")
+  ticketMessage_senderId TicketMessage[] @relation("TicketMessage_senderId")
+  diningTable_serverId DiningTable[] @relation("DiningTable_serverId")
+  alert_acceptedById Alert[] @relation("Alert_acceptedById")
+  auditLog_userId AuditLog[] @relation("AuditLog_userId")
+}
+
+model SupportTicket {
+  id String @id @default(uuid()) @db.Uuid
+  hotelId String @db.Uuid
+  hotel Hotel @relation("SupportTicket_hotelId", fields: [hotelId], references: [id])
+  createdById String @db.Uuid
+  createdBy User @relation("SupportTicket_createdById", fields: [createdById], references: [id])
+  assignedToId String? @db.Uuid
+  assignedTo User? @relation("SupportTicket_assignedToId", fields: [assignedToId], references: [id])
+  category String
+  status String @default("OPEN")
+  createdAt DateTime @default(now())
+  ticketMessage_ticketId TicketMessage[] @relation("TicketMessage_ticketId")
+}
+
+model TicketMessage {
+  id String @id @default(uuid()) @db.Uuid
+  ticketId String @db.Uuid
+  ticket SupportTicket @relation("TicketMessage_ticketId", fields: [ticketId], references: [id])
+  senderId String @db.Uuid
+  sender User @relation("TicketMessage_senderId", fields: [senderId], references: [id])
+  body String
+  attachmentUrl String?
+  createdAt DateTime @default(now())
+}
+
+model Device {
+  id String @id @default(uuid()) @db.Uuid
+  hotelId String @db.Uuid
+  hotel Hotel @relation("Device_hotelId", fields: [hotelId], references: [id])
+  type String
+  name String
+  tokenHash String @unique
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+}
+
+model DiningTable {
+  id String @id @default(uuid()) @db.Uuid
+  hotelId String @db.Uuid
+  hotel Hotel @relation("DiningTable_hotelId", fields: [hotelId], references: [id])
+  tableNo String
+  qrCode String @unique
+  status String @default("FREE")
+  serverId String? @db.Uuid
+  server User? @relation("DiningTable_serverId", fields: [serverId], references: [id])
+  createdAt DateTime @default(now())
+  tableSession_tableId TableSession[] @relation("TableSession_tableId")
+  @@unique([hotelId, tableNo])
+}
+
+model TableSession {
+  id String @id @default(uuid()) @db.Uuid
+  hotelId String @db.Uuid
+  hotel Hotel @relation("TableSession_hotelId", fields: [hotelId], references: [id])
+  tableId String @db.Uuid
+  table DiningTable @relation("TableSession_tableId", fields: [tableId], references: [id])
+  joinTokenHash String?
+  status SessionStatus @default(OPEN)
+  closedAt DateTime?
+  createdAt DateTime @default(now())
+  sessionMember_sessionId SessionMember[] @relation("SessionMember_sessionId")
+  order_sessionId Order[] @relation("Order_sessionId")
+  bill_sessionId Bill[] @relation("Bill_sessionId")
+  alert_sessionId Alert[] @relation("Alert_sessionId")
+}
+
+model SessionMember {
+  id String @id @default(uuid()) @db.Uuid
+  sessionId String @db.Uuid
+  session TableSession @relation("SessionMember_sessionId", fields: [sessionId], references: [id])
+  mobile String?
+  isHost Boolean @default(false)
+  createdAt DateTime @default(now())
+}
+
+model MenuCategory {
+  id String @id @default(uuid()) @db.Uuid
+  hotelId String @db.Uuid
+  hotel Hotel @relation("MenuCategory_hotelId", fields: [hotelId], references: [id])
+  name String
+  createdAt DateTime @default(now())
+  menuItem_categoryId MenuItem[] @relation("MenuItem_categoryId")
+}
+
+model MenuItem {
+  id String @id @default(uuid()) @db.Uuid
+  hotelId String @db.Uuid
+  hotel Hotel @relation("MenuItem_hotelId", fields: [hotelId], references: [id])
+  categoryId String @db.Uuid
+  category MenuCategory @relation("MenuItem_categoryId", fields: [categoryId], references: [id])
+  name String
+  pricePaise Int
+  imageUrl String?
+  message String?
+  isVeg Boolean
+  soldOutUntil DateTime?
+  deletedAt DateTime?
+  createdAt DateTime @default(now())
+  orderItem_menuItemId OrderItem[] @relation("OrderItem_menuItemId")
+  @@index([hotelId, deletedAt])
+}
+
+model OrderCounter {
+  id String @id @default(uuid()) @db.Uuid
+  hotelId String @db.Uuid
+  hotel Hotel @relation("OrderCounter_hotelId", fields: [hotelId], references: [id])
+  businessDate DateTime @db.Date
+  lastNo Int @default(0)
+  createdAt DateTime @default(now())
+  @@unique([hotelId, businessDate])
+}
+
+model Order {
+  id String @id @default(uuid()) @db.Uuid
+  hotelId String @db.Uuid
+  hotel Hotel @relation("Order_hotelId", fields: [hotelId], references: [id])
+  sessionId String? @db.Uuid
+  session TableSession? @relation("Order_sessionId", fields: [sessionId], references: [id])
+  businessDate DateTime @db.Date
+  orderNo Int
+  source OrderSource
+  status OrderStatus
+  publicTokenHash String? @unique
+  guestCookieHash String?
+  notifyMobile String?
+  idempotencyKey String
+  totalPaise Int
+  readyAt DateTime?
+  collectedAt DateTime?
+  createdAt DateTime @default(now())
+  orderItem_orderId OrderItem[] @relation("OrderItem_orderId")
+  bill_orderId Bill[] @relation("Bill_orderId")
+  @@unique([hotelId, businessDate, orderNo])
+  @@unique([hotelId, idempotencyKey])
+  @@index([hotelId, status, createdAt])
+}
+
+model OrderItem {
+  id String @id @default(uuid()) @db.Uuid
+  orderId String @db.Uuid
+  order Order @relation("OrderItem_orderId", fields: [orderId], references: [id])
+  menuItemId String @db.Uuid
+  menuItem MenuItem @relation("OrderItem_menuItemId", fields: [menuItemId], references: [id])
+  itemName String
+  unitPricePaise Int
+  taxPaise Int
+  qty Int
+  note String?
+  status String @default("ACTIVE")
+  createdAt DateTime @default(now())
+  refund_orderItemId Refund[] @relation("Refund_orderItemId")
+}
+
+model Bill {
+  id String @id @default(uuid()) @db.Uuid
+  hotelId String @db.Uuid
+  hotel Hotel @relation("Bill_hotelId", fields: [hotelId], references: [id])
+  sessionId String? @db.Uuid
+  session TableSession? @relation("Bill_sessionId", fields: [sessionId], references: [id])
+  orderId String? @db.Uuid
+  order Order? @relation("Bill_orderId", fields: [orderId], references: [id])
+  taxPaise Int
+  totalPaise Int
+  status String @default("OPEN")
+  createdAt DateTime @default(now())
+  payment_billId Payment[] @relation("Payment_billId")
+}
+
+model Payment {
+  id String @id @default(uuid()) @db.Uuid
+  billId String @db.Uuid
+  bill Bill @relation("Payment_billId", fields: [billId], references: [id])
+  gatewayAccountId String? @db.Uuid
+  gatewayAccount GatewayAccount? @relation("Payment_gatewayAccountId", fields: [gatewayAccountId], references: [id])
+  method String
+  gatewayOrderId String? @unique
+  gatewayPaymentId String? @unique
+  utr String?
+  amountPaise Int
+  status PaymentStatus @default(CREATED)
+  createdAt DateTime @default(now())
+  refund_paymentId Refund[] @relation("Refund_paymentId")
+}
+
+model Refund {
+  id String @id @default(uuid()) @db.Uuid
+  paymentId String @db.Uuid
+  payment Payment @relation("Refund_paymentId", fields: [paymentId], references: [id])
+  orderItemId String? @db.Uuid
+  orderItem OrderItem? @relation("Refund_orderItemId", fields: [orderItemId], references: [id])
+  amountPaise Int
+  reason String
+  gatewayRefundId String? @unique
+  status RefundStatus @default(PENDING)
+  createdAt DateTime @default(now())
+}
+
+model Alert {
+  id String @id @default(uuid()) @db.Uuid
+  sessionId String @db.Uuid
+  session TableSession @relation("Alert_sessionId", fields: [sessionId], references: [id])
+  type String
+  acceptedById String? @db.Uuid
+  acceptedBy User? @relation("Alert_acceptedById", fields: [acceptedById], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model Outbox {
+  id String @id @default(uuid()) @db.Uuid
+  hotelId String? @db.Uuid
+  hotel Hotel? @relation("Outbox_hotelId", fields: [hotelId], references: [id])
+  eventType String
+  payload Json
+  processedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([processedAt, createdAt])
+}
+
+model AuditLog {
+  id String @id @default(uuid()) @db.Uuid
+  hotelId String? @db.Uuid
+  hotel Hotel? @relation("AuditLog_hotelId", fields: [hotelId], references: [id])
+  userId String? @db.Uuid
+  user User? @relation("AuditLog_userId", fields: [userId], references: [id])
+  action String
+  createdAt DateTime @default(now())
+}
