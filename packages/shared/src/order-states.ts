@@ -54,8 +54,6 @@ export function assertOrderTransition(
   flowType: OrderFlowType,
 ): void {
   if (!canTransitionOrder(from, to, flowType)) {
-    throw new Error(
-      `Invalid order state transition from ${from} to ${to} for flow ${flowType}`,
-    );
+    throw new Error(`Invalid order state transition from ${from} to ${to} for flow ${flowType}`);
   }
 }

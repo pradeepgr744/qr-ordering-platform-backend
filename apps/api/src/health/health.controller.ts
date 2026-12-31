@@ -3,9 +3,7 @@ import { HealthService, type ReadinessChecker, type ReadinessChecks } from "./he
 
 @Controller("health")
 export class HealthController {
-  constructor(
-    @Inject(HealthService) private readonly healthService: ReadinessChecker,
-  ) {}
+  constructor(@Inject(HealthService) private readonly healthService: ReadinessChecker) {}
 
   @Get("live")
   getLive(): { status: string } {
