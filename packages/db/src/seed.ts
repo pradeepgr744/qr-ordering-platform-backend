@@ -1,5 +1,9 @@
-import "dotenv/config";
+import dotenv from "dotenv";
 import { createPrismaClient } from "./index.js";
+
+if (!process.env["DATABASE_URL"]) {
+  dotenv.config({ path: "../../.env" });
+}
 
 const DEMO_ORG_ID = "00000000-0000-4000-8000-000000000001";
 const DEMO_HOTEL_ID = "00000000-0000-4000-8000-000000000002";

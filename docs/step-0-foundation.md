@@ -1,6 +1,6 @@
 # Spec: Step 0, Foundation
 
-Status: **awaiting owner approval**. No application code until approved.
+Status: **approved**. Four schema changes approved, GitHub confirmed, hosting undecided.
 
 ## Goal
 A new developer can clone the repo, run it locally and get a green CI build.
@@ -27,7 +27,7 @@ ALTER TABLE "OrderItem" ADD CONSTRAINT qty_positive CHECK (qty > 0);
 ALTER TABLE "MenuItem" ADD CONSTRAINT price_not_negative CHECK ("pricePaise" >= 0);
 ```
 
-## Changes from the ER diagram (need approval)
+## Changes from the ER diagram (approved)
 1. `OrderCounter` added, for a safe daily order number per hotel.
 2. `Order.businessDate` added, so numbers restart each day.
 3. `User.organizationId` added, for an owner with several branches; role `ORG_ADMIN`.
@@ -38,13 +38,14 @@ Foreign keys do not stop a row from pointing to another hotel's record.
 Services must check that related rows share the same `hotelId`, with tests.
 
 ## Acceptance criteria
-- [ ] `pnpm install && docker compose up -d && pnpm db:migrate && pnpm db:seed && pnpm dev` works on a clean machine.
+- [ ] Following the README works on a clean machine.
+- [ ] `/health/ready` returns 200 when everything is up.
 - [ ] `/health/ready` returns 503 when PostgreSQL or either Redis is down.
-- [ ] Startup fails with a clear message when a required variable is missing.
-- [ ] A second open session for one table is rejected by the database.
+- [ ] Startup fails clearly when a required variable is missing.
+- [ ] The database rejects a second open session for one table.
 - [ ] CI passes on a pull request and fails on a type error.
 
-## Questions for the owner
-1. Approve the four schema changes?
-2. Which hosting provider and region? (Suggested: an India region.)
-3. GitHub for code and CI?
+## Decisions & open items
+1. Four schema changes: **approved**.
+2. GitHub for code and CI: **confirmed**.
+3. Hosting provider and region: **undecided** (no provider-specific setup in Phase 0).

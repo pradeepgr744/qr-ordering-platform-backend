@@ -2,12 +2,7 @@ import { validateEnv } from "@dine/shared";
 import { Queue } from "bullmq";
 import { Redis } from "ioredis";
 
-export const WORKER_QUEUES = [
-  "outbox",
-  "messages",
-  "renewals",
-  "timeouts",
-] as const;
+export const WORKER_QUEUES = ["outbox", "messages", "renewals", "timeouts"] as const;
 
 async function bootstrap(): Promise<void> {
   const env = validateEnv(process.env);
@@ -15,9 +10,7 @@ async function bootstrap(): Promise<void> {
     maxRetriesPerRequest: null,
   });
 
-  const queues = WORKER_QUEUES.map(
-    (name) => new Queue(name, { connection }),
-  );
+  const queues = WORKER_QUEUES.map((name) => new Queue(name, { connection }));
 
   await Promise.all(queues.map((q) => q.waitUntilReady()));
 
