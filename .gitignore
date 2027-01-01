@@ -1,6 +1,7 @@
 node_modules/
 dist/
 build/
+packages/db/generated/
 .turbo/
 .env
 .env.local

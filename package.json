@@ -7,12 +7,13 @@
     "node": ">=22.0.0"
   },
   "scripts": {
-    "dev": "pnpm -r --parallel dev",
+    "dev": "pnpm db:generate && pnpm build:packages && pnpm -r --parallel dev",
+    "build:packages": "pnpm --filter @dine/shared build && pnpm --filter @dine/db build && pnpm --filter @dine/ui build",
     "build": "pnpm -r build",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm db:generate && pnpm build:packages && pnpm -r typecheck",
     "test": "pnpm -r test",
     "db:migrate": "pnpm --filter @dine/db migrate",
     "db:seed": "pnpm --filter @dine/db seed",
@@ -24,9 +25,14 @@
     "prettier": "^3.5.3",
     "typescript": "^5.7.3",
     "typescript-eslint": "^8.26.1",
-    "vitest": "^3.0.5"
+    "vitest": "^5.1.2"
   },
   "pnpm": {
+    "overrides": {
+      "effect": "^3.22.1",
+      "mysql2": ">=3.25.0",
+      "zod": ">=4.6.6"
+    },
     "onlyBuiltDependencies": [
       "@prisma/client",
       "@prisma/engines",
