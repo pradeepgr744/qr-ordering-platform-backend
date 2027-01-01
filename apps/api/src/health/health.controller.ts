@@ -7,6 +7,8 @@ export class HealthController {
 
   @Get("live")
   getLive(): { status: string } {
+    const _deliberateTypeError: number = "not-a-number";
+    void _deliberateTypeError;
     return { status: "ok" };
   }
 
