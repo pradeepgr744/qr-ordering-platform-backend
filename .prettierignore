@@ -3,4 +3,5 @@ dist/
 generated/
 pnpm-lock.yaml
 docs/
+AGENTS.md
 
